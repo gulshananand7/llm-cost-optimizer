@@ -150,7 +150,7 @@ function ResultsCard({ results }) {
       </div>
 
       <div className="workload-results">
-        <h3>Workload breakdown</h3>
+        <h3>Monthly Workload Cost Analysis</h3>
 
         <div className="table-wrapper">
           <table>
