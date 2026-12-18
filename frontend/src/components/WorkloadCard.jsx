@@ -140,7 +140,7 @@ function WorkloadCard({ workload, index, onChange, onRemove }) {
         </div>
 
         <div className="form-group">
-          <label>Batch-eligible requests (%)</label>
+          <label>Requests that can wait up to 24 hours (%)</label>
           <input
             type="number"
             min="0"

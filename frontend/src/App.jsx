@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import WorkloadCard from "./components/WorkloadCard";
-import "./App.css";
 import ResultsCard from "./components/ResultsCard";
 import { calculatePortfolio } from "./utils/costCalculator";
+import "./App.css";
 
 const STORAGE_KEY = "meterline-workloads";
 
+// Create a new workload with default values.
 const createWorkload = () => ({
   id: crypto.randomUUID(),
   provider: "OpenAI",
@@ -22,70 +23,144 @@ const createWorkload = () => ({
 
 function App() {
   const [results, setResults] = useState(null);
+  const [message, setMessage] = useState("");
+  const [useCommittedCapacity, setUseCommittedCapacity] = useState(false);
+
+  // Load previously saved workloads.
   const [workloads, setWorkloads] = useState(() => {
     try {
       const savedWorkloads = localStorage.getItem(STORAGE_KEY);
-      return savedWorkloads ? JSON.parse(savedWorkloads) : [createWorkload()];
-    } catch {
-      return [createWorkload()];
+
+      if (savedWorkloads) {
+        const parsedWorkloads = JSON.parse(savedWorkloads);
+
+        if (Array.isArray(parsedWorkloads) && parsedWorkloads.length > 0) {
+          return parsedWorkloads;
+        }
+      }
+    } catch (error) {
+      console.error("Could not load saved workloads:", error);
     }
+
+    return [createWorkload()];
   });
 
-  const [message, setMessage] = useState("");
-
-  // Save workload data whenever it changes.
+  // Save workloads whenever the array changes.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(workloads));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(workloads));
+    } catch (error) {
+      console.error("Could not save workloads:", error);
+    }
   }, [workloads]);
 
+  // Add a new workload.
   function addWorkload() {
     setWorkloads((previous) => [...previous, createWorkload()]);
+
+    setResults(null);
+    setMessage("");
   }
 
+  // Update a particular workload.
   function updateWorkload(index, updatedWorkload) {
     setWorkloads((previous) =>
       previous.map((workload, i) => (i === index ? updatedWorkload : workload)),
     );
+
+    setResults(null);
+    setMessage("");
   }
 
+  // Remove a workload.
   function removeWorkload(index) {
     setWorkloads((previous) => previous.filter((_, i) => i !== index));
+
+    setResults(null);
+    setMessage("");
   }
 
+  // Validate all workload inputs.
+  function validateWorkloads() {
+    if (workloads.length === 0) {
+      return "Please add at least one workload.";
+    }
+
+    for (let i = 0; i < workloads.length; i++) {
+      const workload = workloads[i];
+
+      if (!workload.model) {
+        return `Please select a model for Workload ${i + 1}.`;
+      }
+
+      const numericFields = [
+        ["Monthly requests", workload.requests],
+        ["Input tokens", workload.inputTokens],
+        ["Output tokens", workload.outputTokens],
+      ];
+
+      for (const [fieldName, value] of numericFields) {
+        if (
+          value === "" ||
+          value === null ||
+          value === undefined ||
+          !Number.isFinite(Number(value)) ||
+          Number(value) < 0
+        ) {
+          return `Please enter a valid ${fieldName} for Workload ${i + 1}.`;
+        }
+      }
+
+      const percentageFields = [
+        ["Repeated input prefix", workload.repeatedPrefix],
+        ["Batch-eligible requests", workload.batchShare],
+      ];
+
+      for (const [fieldName, value] of percentageFields) {
+        const number = Number(value);
+
+        if (
+          value === "" ||
+          !Number.isFinite(number) ||
+          number < 0 ||
+          number > 100
+        ) {
+          return `${fieldName} must be between 0 and 100 in Workload ${i + 1}.`;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  // Calculate the complete portfolio.
   function handleSubmit(event) {
     event.preventDefault();
-    const calculatedResults = calculatePortfolio(workloads);
-    setResults(calculatedResults);
-    setMessage("Cost analysis completed successfully!");
 
-    const invalidWorkload = workloads.some((workload) => {
-      return (
-        !workload.model ||
-        !workload.requests ||
-        !workload.inputTokens ||
-        !workload.outputTokens ||
-        Number(workload.requests) < 0 ||
-        Number(workload.inputTokens) < 0 ||
-        Number(workload.outputTokens) < 0 ||
-        Number(workload.repeatedPrefix) < 0 ||
-        Number(workload.repeatedPrefix) > 100 ||
-        Number(workload.batchShare) < 0 ||
-        Number(workload.batchShare) > 100
-      );
-    });
+    // Validate before calculating.
+    const validationError = validateWorkloads();
 
-    if (invalidWorkload) {
-      setMessage(
-        "Please select a model and enter valid usage values. Percentages must be between 0 and 100.",
-      );
+    if (validationError) {
+      setResults(null);
+      setMessage(validationError);
       return;
     }
 
-    setMessage(
-      "Your workloads are saved! Next, we'll connect the cost calculator.",
-    );
+    try {
+      const calculatedResults = calculatePortfolio(workloads);
 
-    console.log("Submitted workloads:", workloads);
+      setResults(calculatedResults);
+      setMessage("Cost analysis completed successfully!");
+
+      console.log("Submitted workloads:", workloads);
+      console.log("Portfolio results:", calculatedResults);
+    } catch (error) {
+      console.error("Cost calculation failed:", error);
+      setResults(null);
+      setMessage(
+        error.message || "Something went wrong while calculating costs.",
+      );
+    }
   }
 
   return (
@@ -93,6 +168,7 @@ function App() {
       <Navbar />
 
       <main>
+        {/* Hero section */}
         <section className="hero">
           <span className="eyebrow">AI SPENDING INTELLIGENCE</span>
 
@@ -111,11 +187,14 @@ function App() {
           </a>
         </section>
 
+        {/* Workload analyzer */}
         <section className="analyzer" id="analyzer">
           <div className="section-heading">
             <div>
               <span className="eyebrow">COST ANALYZER</span>
+
               <h2>Tell us about your AI workloads</h2>
+
               <p>Add each application or task that uses an LLM API.</p>
             </div>
 
@@ -125,6 +204,7 @@ function App() {
           </div>
 
           <form onSubmit={handleSubmit}>
+            {/* Display all workload cards */}
             {workloads.map((workload, index) => (
               <WorkloadCard
                 key={workload.id}
@@ -135,24 +215,32 @@ function App() {
               />
             ))}
 
+            {/* Add workload button */}
             <button type="button" className="add-btn" onClick={addWorkload}>
               + Add another workload
             </button>
 
+            {/* Success and error messages */}
             {message && (
               <p className="form-message" role="status">
                 {message}
               </p>
             )}
 
+            {/* Submit all workloads */}
             <button type="submit" className="submit-btn">
-              Save and continue
+              Calculate my saving
             </button>
           </form>
         </section>
+
+        {/* Portfolio results */}
         {results && <ResultsCard results={results} />}
+
+        {/* How it works */}
         <section className="how-it-works" id="how-it-works">
           <span className="eyebrow">HOW IT WORKS</span>
+
           <h2>Understand. Optimize. Save.</h2>
 
           <div className="feature-grid">
