@@ -491,3 +491,49 @@ footer {
 .alternative-savings {
   color: #15803d;
 }
+
+.ai-intake {
+  margin: 28px 0;
+  padding: 24px;
+  border: 1px solid #dce3ed;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.ai-intake h3 {
+  margin: 10px 0;
+}
+
+.ai-intake p {
+  margin-bottom: 16px;
+}
+
+.ai-textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+}
+
+.ai-status {
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+.inferred-note {
+  margin: 12px 0;
+  padding: 12px;
+  background: #fff7e6;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ai-intake button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -3,9 +3,11 @@ import Navbar from "./components/Navbar";
 import WorkloadCard from "./components/WorkloadCard";
 import ResultsCard from "./components/ResultsCard";
 import { calculatePortfolio } from "./utils/costCalculator";
+import { providers, taskTypes, qualityRequirements } from "./data/model";
 import "./App.css";
 
 const STORAGE_KEY = "meterline-workloads";
+const AI_API_URL = "http://localhost:8080/api/ai/intake";
 
 // Create a new workload with default values.
 const createWorkload = () => ({
@@ -19,12 +21,18 @@ const createWorkload = () => ({
   quality: "Good enough is fine",
   repeatedPrefix: "0",
   batchShare: "0",
+  inferredFields: [],
 });
 
 function App() {
   const [results, setResults] = useState(null);
   const [message, setMessage] = useState("");
   const [useCommittedCapacity, setUseCommittedCapacity] = useState(false);
+
+  // AI intake state
+  const [description, setDescription] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiMessage, setAiMessage] = useState("");
 
   // Load previously saved workloads.
   const [workloads, setWorkloads] = useState(() => {
@@ -57,7 +65,6 @@ function App() {
   // Add a new workload.
   function addWorkload() {
     setWorkloads((previous) => [...previous, createWorkload()]);
-
     setResults(null);
     setMessage("");
   }
@@ -65,7 +72,23 @@ function App() {
   // Update a particular workload.
   function updateWorkload(index, updatedWorkload) {
     setWorkloads((previous) =>
-      previous.map((workload, i) => (i === index ? updatedWorkload : workload)),
+      previous.map((workload, i) => {
+        if (i !== index) return workload;
+
+        // Remove the inferred marker when the user edits that field.
+        const changedField = Object.keys(updatedWorkload).find(
+          (key) => updatedWorkload[key] !== workload[key],
+        );
+
+        const inferredFields = (workload.inferredFields || []).filter(
+          (field) => field !== changedField,
+        );
+
+        return {
+          ...updatedWorkload,
+          inferredFields,
+        };
+      }),
     );
 
     setResults(null);
@@ -75,9 +98,131 @@ function App() {
   // Remove a workload.
   function removeWorkload(index) {
     setWorkloads((previous) => previous.filter((_, i) => i !== index));
-
     setResults(null);
     setMessage("");
+  }
+
+  // Convert AI response into values accepted by our dropdowns.
+  function mapAIWorkload(data) {
+    const provider = providers[data.provider] ? data.provider : "OpenAI";
+
+    const model = providers[provider].includes(data.model) ? data.model : "";
+
+    const taskType = taskTypes.includes(data.taskType) ? data.taskType : "Chat";
+
+    const quality = qualityRequirements.includes(data.quality)
+      ? data.quality
+      : "Good enough is fine";
+
+    return {
+      id: crypto.randomUUID(),
+      provider,
+      model,
+      requests: data.requests == null ? "" : String(data.requests),
+      inputTokens: data.inputTokens == null ? "" : String(data.inputTokens),
+      outputTokens: data.outputTokens == null ? "" : String(data.outputTokens),
+      taskType,
+      quality,
+      repeatedPrefix:
+        data.repeatedPrefix == null ? "0" : String(data.repeatedPrefix),
+      batchShare: data.batchShare == null ? "0" : String(data.batchShare),
+      inferredFields: Array.isArray(data.inferredFields)
+        ? data.inferredFields
+        : [],
+    };
+  }
+
+  // Generate a workload from a plain-English description.
+  async function handleGenerateWorkload() {
+    if (!description.trim()) {
+      setAiMessage("Please describe your AI workload first.");
+      return;
+    }
+
+    setAiLoading(true);
+    setAiMessage("");
+    setMessage("");
+    setResults(null);
+
+    try {
+      const response = await fetch(AI_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          description: description.trim(),
+        }),
+      });
+
+      const responseText = await response.text();
+
+      let data = {};
+
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error("The backend returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            data.detail ||
+            data.error ||
+            `AI service returned error ${response.status}.`,
+        );
+      }
+
+      const newWorkload = mapAIWorkload(data);
+
+      // Replace the untouched initial blank card; otherwise append.
+      setWorkloads((previous) => {
+        const first = previous[0];
+
+        const isInitialBlank =
+          previous.length === 1 &&
+          first &&
+          !first.model &&
+          !first.requests &&
+          !first.inputTokens &&
+          !first.outputTokens;
+
+        if (isInitialBlank) {
+          return [newWorkload];
+        }
+
+        return [...previous, newWorkload];
+      });
+
+      setAiMessage(
+        "Workload generated successfully. Review and edit the values before calculating.",
+      );
+
+      setDescription("");
+    } catch (error) {
+      console.error("AI workload generation failed:", error);
+
+      let friendlyMessage =
+        "AI workload generation is temporarily unavailable.";
+
+      if (
+        error.message.includes("503") ||
+        error.message.toLowerCase().includes("service unavailable")
+      ) {
+        friendlyMessage =
+          "AI service is temporarily unavailable due to API limits.";
+      } else if (error.message.toLowerCase().includes("failed to fetch")) {
+        friendlyMessage =
+          "Could not connect to the AI service. Please check your backend connection.";
+      }
+
+      setAiMessage(
+        `${friendlyMessage} Please enter your workload details manually below.`,
+      );
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   // Validate all workload inputs.
@@ -137,7 +282,6 @@ function App() {
   function handleSubmit(event) {
     event.preventDefault();
 
-    // Validate before calculating.
     const validationError = validateWorkloads();
 
     if (validationError) {
@@ -192,9 +336,7 @@ function App() {
           <div className="section-heading">
             <div>
               <span className="eyebrow">COST ANALYZER</span>
-
               <h2>Tell us about your AI workloads</h2>
-
               <p>Add each application or task that uses an LLM API.</p>
             </div>
 
@@ -203,31 +345,72 @@ function App() {
             </span>
           </div>
 
+          {/* AI workload intake */}
+          <div className="ai-intake">
+            <span className="eyebrow">AI-POWERED INTAKE</span>
+
+            <h3>Describe your AI workload</h3>
+
+            <p>
+              Explain how your application uses AI in plain English. Meterline
+              will extract the workload details for you.
+            </p>
+
+            <textarea
+              className="ai-textarea"
+              rows="4"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Example: I use OpenAI GPT-4o for customer support. I handle 100000 requests monthly with 1000 input tokens and 300 output tokens per request."
+            />
+
+            <button
+              type="button"
+              className="submit-btn"
+              onClick={handleGenerateWorkload}
+              disabled={aiLoading}
+            >
+              {aiLoading ? "Generating workload..." : "Generate workload"}
+            </button>
+
+            {aiMessage && (
+              <p className="ai-status" role="status">
+                {aiMessage}
+              </p>
+            )}
+          </div>
+
           <form onSubmit={handleSubmit}>
             {/* Display all workload cards */}
             {workloads.map((workload, index) => (
-              <WorkloadCard
-                key={workload.id}
-                workload={workload}
-                index={index}
-                onChange={updateWorkload}
-                onRemove={removeWorkload}
-              />
+              <div key={workload.id}>
+                {workload.inferredFields?.length > 0 && (
+                  <p className="inferred-note">
+                    <strong>AI-inferred fields:</strong>{" "}
+                    {workload.inferredFields.join(", ")}. Please review these
+                    values before calculating.
+                  </p>
+                )}
+
+                <WorkloadCard
+                  workload={workload}
+                  index={index}
+                  onChange={updateWorkload}
+                  onRemove={removeWorkload}
+                />
+              </div>
             ))}
 
-            {/* Add workload button */}
             <button type="button" className="add-btn" onClick={addWorkload}>
               + Add another workload
             </button>
 
-            {/* Success and error messages */}
             {message && (
               <p className="form-message" role="status">
                 {message}
               </p>
             )}
 
-            {/* Submit all workloads */}
             <button type="submit" className="submit-btn">
               Calculate my saving
             </button>
@@ -240,7 +423,6 @@ function App() {
         {/* How it works */}
         <section className="how-it-works" id="how-it-works">
           <span className="eyebrow">HOW IT WORKS</span>
-
           <h2>Understand. Optimize. Save.</h2>
 
           <div className="feature-grid">
