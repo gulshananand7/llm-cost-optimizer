@@ -108,9 +108,10 @@ public class WorkloadValidationService {
     }
 
     private void validateNumber(String value, String fieldName) {
+
+        // Allow empty values when AI cannot extract the number.
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(
-                    fieldName + " is required.");
+            return;
         }
 
         try {
@@ -120,6 +121,7 @@ public class WorkloadValidationService {
                 throw new IllegalArgumentException(
                         fieldName + " cannot be negative.");
             }
+
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException(
                     fieldName + " must be a valid number.");
@@ -127,6 +129,12 @@ public class WorkloadValidationService {
     }
 
     private void validatePercentage(String value, String fieldName) {
+
+        // Allow unknown percentages to be reviewed by the user.
+        if (value == null || value.isBlank()) {
+            return;
+        }
+
         validateNumber(value, fieldName);
 
         BigDecimal number = new BigDecimal(value.trim());
@@ -138,4 +146,5 @@ public class WorkloadValidationService {
                     fieldName + " must be between 0 and 100.");
         }
     }
+
 }

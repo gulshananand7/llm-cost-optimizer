@@ -84,3 +84,69 @@ npm test
 All automated tests should pass successfully before submitting the project.
 
 The tests help ensure calculation accuracy, reliable optimization, correct LLM response validation, and proper input handling.
+
+# Meterline - Automated Tests
+
+## Overview
+
+Meterline uses automated tests to verify cost calculations,
+optimization logic, LLM output validation, and backend functionality.
+
+## Frontend Tests
+
+**Framework:** Vitest
+
+**Run command:**
+
+```bash
+cd frontend
+npm test
+```
+
+### Cost Calculator Tests
+
+1. Verifies current workload cost calculation.
+2. Verifies prompt caching savings.
+3. Verifies batch processing savings.
+4. Verifies model downgrade savings.
+5. Verifies committed capacity savings.
+6. Verifies that optimization levers are not double-counted.
+7. Rejects percentages outside the valid range.
+8. Rejects negative workload values.
+
+### LLM Validator Tests
+
+1. Validates correctly structured LLM output.
+2. Rejects invalid LLM output.
+
+## Backend Tests
+
+**Framework:** JUnit 5 and Spring Boot Test
+
+**Run command:**
+
+```bash
+cd backend
+./mvnw test
+```
+
+### Workload Validation Tests
+
+Tests verify valid workload drafts, unsupported providers,
+provider/model mismatches, invalid percentages, and handling
+of blank numeric values for manual review.
+
+### Application Test
+
+Verifies that the Spring Boot application starts successfully.
+
+## Test Results
+
+- Frontend: 10 tests passed.
+- Backend: 10 tests passed.
+- Total: 20 tests passed.
+
+## Important
+
+The AI integration uses an external OpenAI API. Automated
+validation tests do not require a live OpenAI API call.

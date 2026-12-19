@@ -84,16 +84,6 @@ class WorkloadValidationServiceTest {
     }
 
     @Test
-    void shouldRejectMissingInputTokens() {
-        WorkloadDraft draft = createValidDraft();
-        draft.setInputTokens("");
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> validationService.validate(draft));
-    }
-
-    @Test
     void shouldRejectInvalidTaskType() {
         WorkloadDraft draft = createValidDraft();
         draft.setTaskType("Unknown Task");
@@ -107,6 +97,27 @@ class WorkloadValidationServiceTest {
     void shouldRejectUnknownInferredField() {
         WorkloadDraft draft = createValidDraft();
         draft.setInferredFields(List.of("unknownField"));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> validationService.validate(draft));
+    }
+
+    @Test
+    void shouldAcceptValidAIGeneratedWorkload() {
+        WorkloadDraft draft = createValidDraft();
+
+        draft.setInferredFields(
+                List.of("provider", "model", "quality"));
+
+        assertDoesNotThrow(() -> validationService.validate(draft));
+    }
+
+    @Test
+    void shouldRejectInvalidAIGeneratedWorkload() {
+        WorkloadDraft draft = createValidDraft();
+
+        draft.setProvider("Invalid AI Provider");
 
         assertThrows(
                 IllegalArgumentException.class,
