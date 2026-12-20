@@ -24,3 +24,14 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Build files
+node_modules/
+dist/
+target/

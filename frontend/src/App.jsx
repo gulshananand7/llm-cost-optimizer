@@ -7,7 +7,8 @@ import { providers, taskTypes, qualityRequirements } from "./data/model";
 import "./App.css";
 
 const STORAGE_KEY = "meterline-workloads";
-const AI_API_URL = "http://localhost:8080/api/ai/intake";
+const AI_API_URL =
+  `${import.meta.env.VITE_API_URL}/api/ai/intake`;
 
 // Create a new workload with default values.
 const createWorkload = () => ({
