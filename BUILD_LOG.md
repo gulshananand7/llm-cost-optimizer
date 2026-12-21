@@ -97,15 +97,96 @@
 
 ---
 
-## Day 5 - To Be Updated
+## Day 5 - Testing, Documentation, and Deployment Preparation
 
-Record the actual features implemented, technical decisions, bugs fixed, and tests completed on Day 5.
+**Date: 20 December 2026**
+
+### Work Completed
+
+- Completed the frontend automated test suite using Vitest.
+- Verified 10 frontend tests passed:
+  - 8 cost calculation and optimization tests.
+  - 2 LLM output validation tests.
+- Verified optimization calculations for prompt caching, batch processing, model downgrade, and committed capacity.
+- Added and verified a test to prevent double-counting optimization savings.
+- Worked on backend validation and Maven build verification.
+- Created and updated project documentation, including:
+  - `ARCHITECTURE.md`
+  - `TESTS.md`
+  - `BUILD_LOG.md`
+- Added deployment configuration for the frontend and backend.
+- Configured backend CORS settings to allow requests from the deployed frontend.
+- Updated backend port configuration to support the hosting platform.
+- Added a Dockerfile and `.dockerignore` for backend deployment.
+- Added a frontend environment-variable example file.
+- Checked Git staging and ensured the actual `.env` file was not included in the repository.
+
+### Technical Decisions
+
+- Used Vitest to automate frontend testing.
+- Kept cost calculations independent of the LLM to make financial results predictable and testable.
+- Used environment variables for deployment-specific configuration.
+- Used Docker configuration to prepare the Spring Boot backend for cloud deployment.
+
+### Challenges
+
+- Resolved Git staging and file-renaming issues.
+- Corrected environment-file handling to avoid committing local configuration.
+- Prepared the backend for deployment without relying on a locally installed Docker environment.
+- Worked around OpenAI API quota limitations. Manual workload entry and deterministic cost calculations remained available.
 
 ---
 
-## Day 6 - To Be Updated
+## Day 6 - Cloud Deployment and Final Submission Preparation
 
-Record final improvements, deployment, documentation, testing, and submission preparation completed on Day 6.
+**Date: 21 December 2026**
+
+### Work Completed
+
+- Deployed the Spring Boot backend to Render.
+- Deployed the React frontend to Vercel.
+- Configured the frontend API URL to communicate with the deployed backend.
+- Configured the backend CORS origin to allow requests from the deployed frontend.
+- Verified that the deployed application loaded successfully.
+- Tested manual workload entry in the production frontend.
+- Verified that the application displayed calculated costs, optimized costs, and savings results.
+- Updated the project README with:
+  - Project overview
+  - Features
+  - Technology stack
+  - Architecture
+  - Local setup instructions
+  - Environment variables
+  - Testing instructions
+  - Deployment information
+- Reviewed project documentation and prepared the repository for submission.
+- Pushed deployment-related changes to GitHub.
+
+### Deployment Links
+
+- **Frontend:** https://meterline-frontend.vercel.app/
+- **Backend:** https://llm-cost-optimizer-waip.onrender.com
+- **GitHub Repository:** https://github.com/gulshananand7/llm-cost-optimizer
+
+### Technical Decisions
+
+- Used Vercel for hosting the React frontend.
+- Used Render for hosting the Spring Boot backend.
+- Used environment variables to configure communication between the deployed services.
+- Kept manual workload entry available so users can use the cost calculator without depending on AI availability.
+
+### Challenges and Limitations
+
+- Resolved deployment configuration issues involving frontend API URLs and backend CORS.
+- Fixed the initial frontend deployment issue before verifying the live application.
+- AI-powered intake could not be fully verified in production because OpenAI API credits were unavailable.
+- Confirmed that manual workload entry and deterministic cost calculations worked in the deployed application.
+
+### Final Outcome
+
+- Successfully deployed the Meterline frontend and backend.
+- Verified the live application's manual workload calculation flow.
+- Prepared the GitHub repository and project documentation for final submission.
 
 ---
 
@@ -118,12 +199,16 @@ Record final improvements, deployment, documentation, testing, and submission pr
 - AI: OpenAI Responses API, GPT-4o-mini
 - Testing: Vitest, JUnit 5
 - Version Control: Git and GitHub
+- Deployment: Vercel and Render
 
 ### Key Learning Outcomes
 
-- Building a full-stack application.
+- Building a full-stack application using React and Spring Boot.
 - Integrating an external LLM API.
 - Validating structured AI-generated data.
-- Implementing deterministic cost optimization.
+- Implementing deterministic LLM cost calculations and optimization strategies.
 - Writing automated frontend and backend tests.
-- Managing development through Git.
+- Configuring CORS and environment variables for cloud deployment.
+- Deploying a full-stack application using separate hosting platforms.
+- Managing development through Git and GitHub.
+- Documenting technical decisions, testing, architecture, and deployment.
